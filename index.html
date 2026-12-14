@@ -24,23 +24,41 @@
 </head>
 <body class="text-slate-800 antialiased">
 
-  <!-- PANTALLA DE PIN -->
+  <!-- PANTALLA DE PIN (INDEPENDIENTE DE FIREBASE) -->
   <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center mb-4 text-3xl">
       🇧🇷
     </div>
     <h1 class="text-2xl font-bold tracking-tight">Brasil 2027</h1>
     <p class="text-slate-400 text-sm mt-1 mb-6">Ivo & Juli • 25 al 31 de Enero</p>
-    <div class="w-full max-w-xs space-y-3">
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Ingresá el PIN del viaje"
+    <form onsubmit="verificarPin(event)" class="w-full max-w-xs space-y-3">
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Ingresá el PIN del viaje" autofocus
         class="w-full text-center text-2xl tracking-[0.4em] bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-sky-400" />
-      <button onclick="verificarPin()"
-        class="w-full bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold py-3 rounded-xl transition">
+      <button type="submit"
+        class="w-full bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold py-3 rounded-xl transition cursor-pointer">
         Entrar al itinerario
       </button>
       <p id="pinError" class="text-rose-400 text-xs text-center hidden">PIN incorrecto. Probá de nuevo.</p>
-    </div>
+    </form>
   </div>
+
+  <script>
+    // Lógica de PIN inmediata (no depende de módulos externos)
+    const PIN_SECRETO = "2501";
+    if (localStorage.getItem("pin_brasil_2027") === PIN_SECRETO) {
+      document.getElementById("pinScreen").style.display = "none";
+    }
+    function verificarPin(e) {
+      if (e) e.preventDefault();
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === PIN_SECRETO) {
+        localStorage.setItem("pin_brasil_2027", PIN_SECRETO);
+        document.getElementById("pinScreen").style.display = "none";
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+  </script>
 
   <!-- HEADER PRINCIPAL -->
   <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 pt-4 pb-3 shadow-md">
@@ -66,4 +84,845 @@
     <!-- SECCIÓN 1: VUELOS -->
     <section id="sec-vuelos" class="space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-slate-800 text-base">Vuelos y
+        <h2 class="font-bold text-slate-800 text-base">Vuelos y Pasajes</h2>
+        <button onclick="abrirModal('modalVuelo')" class="bg-sky-600 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm active:scale-95">
+          <i class="fa-solid fa-plus mr-1"></i> Agregar vuelo
+        </button>
+      </div>
+      <div id="listaVuelos" class="space-y-3"></div>
+    </section>
+
+    <!-- SECCIÓN 2: HOTELES Y CIUDADES -->
+    <section id="sec-hoteles" class="space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 text-base">Ciudades y Alojamiento</h2>
+        <button onclick="abrirModal('modalHotel')" class="bg-sky-600 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm active:scale-95">
+          <i class="fa-solid fa-plus mr-1"></i> Agregar estadía
+        </button>
+      </div>
+      <div id="listaHoteles" class="space-y-3"></div>
+    </section>
+
+    <!-- SECCIÓN 3: ITINERARIO DÍA A DÍA -->
+    <section id="sec-itinerario" class="space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 text-base">Agenda del Viaje</h2>
+        <button onclick="abrirModal('modalItinerario')" class="bg-sky-600 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm active:scale-95">
+          <i class="fa-solid fa-plus mr-1"></i> Nuevo plan
+        </button>
+      </div>
+
+      <div id="selectorDias" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      <div id="listaItinerario" class="space-y-2.5"></div>
+    </section>
+
+    <!-- SECCIÓN 4: LUGARES DE INTERÉS -->
+    <section id="sec-lugares" class="space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 text-base">Lugares para Visitar</h2>
+        <button onclick="abrirModal('modalLugar')" class="bg-sky-600 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm active:scale-95">
+          <i class="fa-solid fa-plus mr-1"></i> Agregar lugar
+        </button>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="filtrosLugar">
+        <button onclick="filtrarLugares('Todos')" class="filtro-btn bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full font-medium">Todos</button>
+        <button onclick="filtrarLugares('Playa')" class="filtro-btn bg-white text-slate-600 text-xs px-3 py-1.5 rounded-full font-medium border">🏖️ Playa</button>
+        <button onclick="filtrarLugares('Paseo')" class="filtro-btn bg-white text-slate-600 text-xs px-3 py-1.5 rounded-full font-medium border">📸 Paseo</button>
+        <button onclick="filtrarLugares('Comida')" class="filtro-btn bg-white text-slate-600 text-xs px-3 py-1.5 rounded-full font-medium border">🍤 Comida</button>
+        <button onclick="filtrarLugares('Compras')" class="filtro-btn bg-white text-slate-600 text-xs px-3 py-1.5 rounded-full font-medium border">🛍️ Compras</button>
+      </div>
+
+      <div id="listaLugares" class="space-y-2.5"></div>
+    </section>
+
+    <!-- SECCIÓN 5: ASISTENCIA MÉDICA Y CHECKLIST -->
+    <section id="sec-checklist" class="space-y-4 hidden">
+      <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-rose-950 text-base">🩺 Asistencia Médica</h2>
+            <p class="text-[11px] text-rose-700">Pólizas, teléfonos 24 hs y voucher PDF</p>
+          </div>
+          <button onclick="abrirModal('modalSeguro')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm active:scale-95">
+            <i class="fa-solid fa-file-medical mr-1"></i> + Cargar póliza
+          </button>
+        </div>
+        <div id="listaSeguros" class="space-y-2"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-800 text-base">Checklist del Viaje</h2>
+        </div>
+        <form onsubmit="guardarChecklist(event)" class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex gap-2">
+          <input id="chkTexto" type="text" required placeholder="Ej: DNI físico, Pix, protector..."
+            class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500" />
+          <select id="chkResp" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 font-medium">
+            <option value="Ambos">Ambos</option>
+            <option value="Ivo">Ivo</option>
+            <option value="Juli">Juli</option>
+          </select>
+          <button type="submit" class="bg-sky-600 text-white px-3.5 rounded-lg font-bold text-sm">+</button>
+        </form>
+        <div id="listaChecklist" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NAVEGACIÓN INFERIOR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-5 text-center">
+      <button onclick="cambiarTab('vuelos')" id="nav-vuelos" class="tab-active flex flex-col items-center py-1 text-slate-500 transition">
+        <i class="fa-solid fa-plane text-lg"></i>
+        <span class="text-[10px] font-semibold mt-1">Vuelos</span>
+      </button>
+      <button onclick="cambiarTab('hoteles')" id="nav-hoteles" class="flex flex-col items-center py-1 text-slate-500 transition">
+        <i class="fa-solid fa-hotel text-lg"></i>
+        <span class="text-[10px] font-semibold mt-1">Estadías</span>
+      </button>
+      <button onclick="cambiarTab('itinerario')" id="nav-itinerario" class="flex flex-col items-center py-1 text-slate-500 transition">
+        <i class="fa-solid fa-calendar-days text-lg"></i>
+        <span class="text-[10px] font-semibold mt-1">Agenda</span>
+      </button>
+      <button onclick="cambiarTab('lugares')" id="nav-lugares" class="flex flex-col items-center py-1 text-slate-500 transition">
+        <i class="fa-solid fa-map-location-dot text-lg"></i>
+        <span class="text-[10px] font-semibold mt-1">Lugares</span>
+      </button>
+      <button onclick="cambiarTab('checklist')" id="nav-checklist" class="flex flex-col items-center py-1 text-slate-500 transition">
+        <i class="fa-solid fa-list-check text-lg"></i>
+        <span class="text-[10px] font-semibold mt-1">Lista</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL VUELO -->
+  <div id="modalVuelo" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Nuevo Vuelo</h3>
+        <button onclick="cerrarModal('modalVuelo')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="guardarVuelo(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Origen (ej. NQN)</label>
+            <input id="vOrigen" type="text" required placeholder="AEP" class="w-full border rounded-lg p-2 uppercase" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Destino (ej. FLN)</label>
+            <input id="vDestino" type="text" required placeholder="FLN" class="w-full border rounded-lg p-2 uppercase" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Aerolínea / N° Vuelo</label>
+            <input id="vAerolinea" type="text" required placeholder="Flybondi FO 5900" class="w-full border rounded-lg p-2" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Código Reserva (PNR)</label>
+            <input id="vCodigo" type="text" placeholder="XYZ123" class="w-full border rounded-lg p-2 uppercase font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Fecha</label>
+            <input id="vFecha" type="date" required value="2027-01-25" class="w-full border rounded-lg p-2 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Sale</label>
+            <input id="vSale" type="time" required class="w-full border rounded-lg p-2" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Llega</label>
+            <input id="vLlega" type="time" required class="w-full border rounded-lg p-2" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Adjuntar PDF del pasaje (máx ~750 KB)</label>
+          <input id="vPdf" type="file" accept="application/pdf" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">O link a Google Drive / Notas</label>
+          <input id="vNotas" type="text" placeholder="Terminal A, equipaje de mano..." class="w-full border rounded-lg p-2" />
+        </div>
+        <button type="submit" id="btnGuardarVuelo" class="w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl">Guardar vuelo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL HOTEL / CIUDAD -->
+  <div id="modalHotel" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Ciudad y Alojamiento</h3>
+        <button onclick="cerrarModal('modalHotel')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="guardarHotel(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Ciudad / Zona</label>
+          <input id="hCiudad" type="text" required placeholder="Ej: Florianópolis - Campeche" class="w-full border rounded-lg p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Nombre del Hotel / Posada / Airbnb</label>
+          <input id="hNombre" type="text" required placeholder="Ej: Pousada Ilha Faceira" class="w-full border rounded-lg p-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Check-in</label>
+            <input id="hCheckin" type="date" required value="2027-01-25" class="w-full border rounded-lg p-2 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Check-out</label>
+            <input id="hCheckout" type="date" required value="2027-01-31" class="w-full border rounded-lg p-2 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Dirección o Link de Google Maps</label>
+          <input id="hDireccion" type="text" placeholder="Rua..., o pegá el link de Maps" class="w-full border rounded-lg p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Adjuntar PDF de la reserva (máx ~750 KB)</label>
+          <input id="hPdf" type="file" accept="application/pdf" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Código reserva / Notas (Wi-Fi, clave puerta)</label>
+          <input id="hNotas" type="text" placeholder="Reserva #482910 • Check-in desde 14:00" class="w-full border rounded-lg p-2" />
+        </div>
+        <button type="submit" id="btnGuardarHotel" class="w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl">Guardar estadía</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ITINERARIO -->
+  <div id="modalItinerario" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Agregar Actividad</h3>
+        <button onclick="cerrarModal('modalItinerario')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="guardarItinerario(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Día</label>
+            <select id="iDia" class="w-full border rounded-lg p-2"></select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Momento</label>
+            <select id="iTurno" class="w-full border rounded-lg p-2">
+              <option value="Mañana">☀️ Mañana</option>
+              <option value="Tarde">🌊 Tarde</option>
+              <option value="Noche">🌙 Noche</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Actividad</label>
+          <input id="iTitulo" type="text" required placeholder="Ej: Lancha a Isla de Campeche" class="w-full border rounded-lg p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Lugar / Link Maps (opcional)</label>
+          <input id="iLugar" type="text" placeholder="Praia da Armação" class="w-full border rounded-lg p-2" />
+        </div>
+        <button type="submit" class="w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl">Sumar a la agenda</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LUGAR -->
+  <div id="modalLugar" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Guardar Lugar de Interés</h3>
+        <button onclick="cerrarModal('modalLugar')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="guardarLugar(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Nombre del lugar</label>
+          <input id="lNombre" type="text" required placeholder="Ej: Praia da Sepultura / Villa Romana" class="w-full border rounded-lg p-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Categoría</label>
+            <select id="lCategoria" class="w-full border rounded-lg p-2">
+              <option value="Playa">🏖️ Playa</option>
+              <option value="Paseo">📸 Paseo</option>
+              <option value="Comida">🍤 Comida</option>
+              <option value="Compras">🛍️ Compras</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Ciudad / Zona</label>
+            <input id="lCiudad" type="text" placeholder="Florianópolis" class="w-full border rounded-lg p-2" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Link de Google Maps</label>
+          <input id="lMaps" type="url" placeholder="https://maps.google.com/..." class="w-full border rounded-lg p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Notas / Qué hacer ahí</label>
+          <input id="lNotas" type="text" placeholder="Ir temprano para hacer snorkel..." class="w-full border rounded-lg p-2" />
+        </div>
+        <button type="submit" class="w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl">Guardar lugar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ASISTENCIA MÉDICA -->
+  <div id="modalSeguro" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">🩺 Cargar Asistencia Médica</h3>
+        <button onclick="cerrarModal('modalSeguro')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="guardarSeguro(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Titular</label>
+            <select id="sTitular" class="w-full border rounded-lg p-2">
+              <option value="Ivo & Juli">Ivo & Juli</option>
+              <option value="Ivo">Ivo</option>
+              <option value="Juli">Juli</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Empresa / Tarjeta</label>
+            <input id="sEmpresa" type="text" required placeholder="Assist Card / Visa" class="w-full border rounded-lg p-2" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">N° de Póliza / Voucher</label>
+            <input id="sPoliza" type="text" required placeholder="001234567" class="w-full border rounded-lg p-2 font-mono" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">WhatsApp / Tel. Emergencia</label>
+            <input id="sTelefono" type="text" placeholder="+54 9 11..." class="w-full border rounded-lg p-2" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Adjuntar PDF del voucher (máx ~750 KB)</label>
+          <input id="sPdf" type="file" accept="application/pdf" class="w-full text-xs border rounded-lg p-2 bg-slate-50" />
+        </div>
+        <button type="submit" id="btnGuardarSeguro" class="w-full bg-rose-600 text-white font-bold py-2.5 rounded-xl">Guardar asistencia</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- VISOR DE PDF -->
+  <div id="modalVisorPdf" class="fixed inset-0 z-50 bg-slate-900/95 hidden flex-col">
+    <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-700 gap-2">
+      <span id="tituloVisorPdf" class="font-semibold text-sm truncate flex-1">Documento PDF</span>
+      <div class="flex items-center gap-2">
+        <button onclick="abrirPdfPestanaNueva()" class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">
+          <i class="fa-solid fa-up-right-from-square mr-1"></i> Abrir full
+        </button>
+        <a id="descargarPdfLink" download="documento.pdf" class="bg-sky-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">
+          <i class="fa-solid fa-download mr-1"></i> Bajar
+        </a>
+        <button onclick="cerrarVisorPdf()" class="bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Cerrar</button>
+      </div>
+    </div>
+    <iframe id="iframePdf" class="w-full flex-1 bg-white"></iframe>
+  </div>
+
+  <!-- FIREBASE SDK & LÓGICA -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoqj4eWNRZyCyH-Mr-olzUETNhZIsngKY",
+      authDomain: "vacacionesbrasil-c0711.firebaseapp.com",
+      projectId: "vacacionesbrasil-c0711",
+      storageBucket: "vacacionesbrasil-c0711.firebasestorage.app",
+      messagingSenderId: "1079876819224",
+      appId: "1:1079876819224:web:a48293c8f85db1a8d6266d"
+    };
+
+    const ROOT_PATH = "viaje_brasil_2027";
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const DIAS_VIAJE = [
+      { fecha: "2027-01-25", label: "Lun 25" },
+      { fecha: "2027-01-26", label: "Mar 26" },
+      { fecha: "2027-01-27", label: "Mié 27" },
+      { fecha: "2027-01-28", label: "Jue 28" },
+      { fecha: "2027-01-29", label: "Vie 29" },
+      { fecha: "2027-01-30", label: "Sáb 30" },
+      { fecha: "2027-01-31", label: "Dom 31" }
+    ];
+
+    let diaSeleccionado = "2027-01-25";
+    let filtroLugarActual = "Todos";
+    let cacheItinerario = [];
+    let cacheLugares = [];
+    let cachePdfs = {};
+    let pdfActivoUrl = "";
+
+    function actualizarEstadoRed() {
+      const badge = document.getElementById("syncBadge");
+      if (navigator.onLine) {
+        badge.textContent = "● En línea";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium";
+      } else {
+        badge.textContent = "● Offline";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium";
+      }
+    }
+    window.addEventListener("online", actualizarEstadoRed);
+    window.addEventListener("offline", actualizarEstadoRed);
+    actualizarEstadoRed();
+
+    const inicio = new Date("2027-01-25T00:00:00");
+    const hoy = new Date();
+    const diffDias = Math.ceil((inicio - hoy) / (1000 * 60 * 60 * 24));
+    if (diffDias > 0) {
+      document.getElementById("countdownText").textContent = `Faltan ${diffDias} días • 25 al 31 de Enero`;
+    }
+
+    window.cambiarTab = (tab) => {
+      ["vuelos", "hoteles", "itinerario", "lugares", "checklist"].forEach(s => {
+        document.getElementById(`sec-${s}`).classList.toggle("hidden", s !== tab);
+        document.getElementById(`nav-${s}`).classList.toggle("tab-active", s === tab);
+      });
+    };
+
+    window.abrirModal = (id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    };
+    window.cerrarModal = (id) => {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    };
+
+    function leerPdfBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        if (file.size > 800 * 1024) {
+          alert("El PDF pesa más de 800 KB. Comprimilo un poco (ej. en iLovePDF) o pegá el link de Google Drive en Notas.");
+          return reject("Archivo muy pesado");
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function base64ToBlobUrl(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mime = parts[0].match(/:(.*?);/)[1];
+      const bstr = atob(parts[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return URL.createObjectURL(new Blob([u8arr], { type: mime }));
+    }
+
+    window.verPdf = (id, titulo) => {
+      const dataUrl = cachePdfs[id];
+      if (!dataUrl) return;
+      pdfActivoUrl = base64ToBlobUrl(dataUrl);
+      document.getElementById("tituloVisorPdf").textContent = titulo;
+      document.getElementById("iframePdf").src = pdfActivoUrl;
+      document.getElementById("descargarPdfLink").href = pdfActivoUrl;
+      document.getElementById("descargarPdfLink").download = `${titulo}.pdf`;
+      const visor = document.getElementById("modalVisorPdf");
+      visor.classList.remove("hidden");
+      visor.classList.add("flex");
+    };
+
+    window.abrirPdfPestanaNueva = () => {
+      if (pdfActivoUrl) window.open(pdfActivoUrl, "_blank");
+    };
+
+    window.cerrarVisorPdf = () => {
+      const visor = document.getElementById("modalVisorPdf");
+      visor.classList.add("hidden");
+      visor.classList.remove("flex");
+      document.getElementById("iframePdf").src = "";
+    };
+
+    window.borrarDoc = async (coleccion, id) => {
+      if (!confirm("¿Eliminar este registro?")) return;
+      await deleteDoc(doc(db, ROOT_PATH, "datos", coleccion, id));
+    };
+
+    // --- 1. VUELOS ---
+    window.guardarVuelo = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnGuardarVuelo");
+      btn.disabled = true;
+      btn.textContent = "Subiendo...";
+      try {
+        const pdfFile = document.getElementById("vPdf").files[0];
+        const pdfBase64 = await leerPdfBase64(pdfFile);
+        await addDoc(collection(db, ROOT_PATH, "datos", "vuelos"), {
+          origen: document.getElementById("vOrigen").value.toUpperCase(),
+          destino: document.getElementById("vDestino").value.toUpperCase(),
+          aerolinea: document.getElementById("vAerolinea").value,
+          codigo: document.getElementById("vCodigo").value.toUpperCase(),
+          fecha: document.getElementById("vFecha").value,
+          sale: document.getElementById("vSale").value,
+          llega: document.getElementById("vLlega").value,
+          notas: document.getElementById("vNotas").value,
+          pdfBase64,
+          creado: Date.now()
+        });
+        e.target.reset();
+        cerrarModal("modalVuelo");
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar vuelo";
+      }
+    };
+
+    onSnapshot(query(collection(db, ROOT_PATH, "datos", "vuelos"), orderBy("fecha"), orderBy("sale")), (snap) => {
+      const cont = document.getElementById("listaVuelos");
+      if (snap.empty) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Todavía no cargaron vuelos. Tocá "+ Agregar vuelo" para sumar el primero.</div>`;
+        return;
+      }
+      cont.innerHTML = "";
+      snap.forEach(d => {
+        const v = d.data();
+        if (v.pdfBase64) cachePdfs[d.id] = v.pdfBase64;
+        cont.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600 bg-sky-50 px-2 py-0.5 rounded">${v.fecha}</span>
+                <p class="text-xs text-slate-500 mt-1 font-medium">${v.aerolinea}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${v.codigo ? `<span class="font-mono text-xs font-bold bg-slate-100 border px-2 py-1 rounded text-slate-700">${v.codigo}</span>` : ""}
+                <button onclick="borrarDoc('vuelos','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div>
+                <div class="text-xl font-black text-slate-800">${v.origen}</div>
+                <div class="text-sm font-semibold text-sky-600">${v.sale} hs</div>
+              </div>
+              <div class="flex-1 px-4 flex flex-col items-center">
+                <i class="fa-solid fa-plane text-slate-400 text-sm"></i>
+                <div class="w-full border-t border-dashed border-slate-300 my-1"></div>
+              </div>
+              <div class="text-right">
+                <div class="text-xl font-black text-slate-800">${v.destino}</div>
+                <div class="text-sm font-semibold text-sky-600">${v.llega} hs</div>
+              </div>
+            </div>
+            ${v.notas ? `<p class="text-xs text-slate-600"><i class="fa-solid fa-circle-info text-slate-400 mr-1"></i>${v.notas}</p>` : ""}
+            ${v.pdfBase64 ? `
+              <button onclick="verPdf('${d.id}', 'Pasaje ${v.origen}-${v.destino}')"
+                class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-2">
+                <i class="fa-solid fa-file-pdf text-sm"></i> Ver PDF del Pasaje
+              </button>` : ""}
+          </div>`;
+      });
+    });
+
+    // --- 2. HOTELES / CIUDADES ---
+    window.guardarHotel = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnGuardarHotel");
+      btn.disabled = true;
+      btn.textContent = "Subiendo...";
+      try {
+        const pdfFile = document.getElementById("hPdf").files[0];
+        const pdfBase64 = await leerPdfBase64(pdfFile);
+        await addDoc(collection(db, ROOT_PATH, "datos", "hoteles"), {
+          ciudad: document.getElementById("hCiudad").value,
+          nombre: document.getElementById("hNombre").value,
+          checkin: document.getElementById("hCheckin").value,
+          checkout: document.getElementById("hCheckout").value,
+          direccion: document.getElementById("hDireccion").value,
+          notas: document.getElementById("hNotas").value,
+          pdfBase64
+        });
+        e.target.reset();
+        cerrarModal("modalHotel");
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar estadía";
+      }
+    };
+
+    onSnapshot(query(collection(db, ROOT_PATH, "datos", "hoteles"), orderBy("checkin")), (snap) => {
+      const cont = document.getElementById("listaHoteles");
+      if (snap.empty) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Cargá en qué ciudad y hotel van a estar cada noche.</div>`;
+        return;
+      }
+      cont.innerHTML = "";
+      snap.forEach(d => {
+        const h = d.data();
+        if (h.pdfBase64) cachePdfs[d.id] = h.pdfBase64;
+        const mapsLink = h.direccion
+          ? (h.direccion.startsWith("http") ? h.direccion : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.nombre + " " + h.direccion + " " + h.ciudad)}`)
+          : "";
+        cont.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">📍 ${h.ciudad}</span>
+                <h3 class="font-bold text-base text-slate-800 mt-1">${h.nombre}</h3>
+              </div>
+              <button onclick="borrarDoc('hoteles','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl text-xs border">
+              <div><span class="text-slate-400 block">Check-in</span><strong class="text-slate-700">${h.checkin}</strong></div>
+              <div><span class="text-slate-400 block">Check-out</span><strong class="text-slate-700">${h.checkout}</strong></div>
+            </div>
+            ${h.notas ? `<p class="text-xs text-slate-600">${h.notas}</p>` : ""}
+            <div class="flex gap-2 pt-1">
+              ${mapsLink ? `<a href="${mapsLink}" target="_blank" class="flex-1 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs py-2 rounded-xl text-center"><i class="fa-solid fa-location-dot mr-1"></i> Abrir Maps</a>` : ""}
+              ${h.pdfBase64 ? `<button onclick="verPdf('${d.id}', 'Reserva ${h.nombre}')" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1"></i> Ver Reserva PDF</button>` : ""}
+            </div>
+          </div>`;
+      });
+    });
+
+    // --- 3. ITINERARIO POR DÍA ---
+    const selDias = document.getElementById("selectorDias");
+    const selectModalDia = document.getElementById("iDia");
+    DIAS_VIAJE.forEach(d => {
+      selectModalDia.innerHTML += `<option value="${d.fecha}">${d.label} (${d.fecha.slice(5)})</option>`;
+    });
+
+    function renderBotonesDias() {
+      selDias.innerHTML = DIAS_VIAJE.map(d => `
+        <button onclick="seleccionarDia('${d.fecha}')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${diaSeleccionado === d.fecha ? 'bg-sky-600 text-white shadow-sm' : 'bg-white text-slate-600 border'}">
+          ${d.label}
+        </button>
+      `).join("");
+    }
+    window.seleccionarDia = (f) => {
+      diaSeleccionado = f;
+      document.getElementById("iDia").value = f;
+      renderBotonesDias();
+      renderItinerario();
+    };
+    renderBotonesDias();
+
+    window.guardarItinerario = async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, ROOT_PATH, "datos", "itinerario"), {
+        dia: document.getElementById("iDia").value,
+        turno: document.getElementById("iTurno").value,
+        titulo: document.getElementById("iTitulo").value,
+        lugar: document.getElementById("iLugar").value,
+        hecho: false
+      });
+      e.target.reset();
+      document.getElementById("iDia").value = diaSeleccionado;
+      cerrarModal("modalItinerario");
+    };
+
+    window.toggleItinerario = async (id, estadoActual) => {
+      await updateDoc(doc(db, ROOT_PATH, "datos", "itinerario", id), { hecho: !estadoActual });
+    };
+
+    function renderItinerario() {
+      const cont = document.getElementById("listaItinerario");
+      const ordenTurno = { "Mañana": 1, "Tarde": 2, "Noche": 3 };
+      const items = cacheItinerario
+        .filter(x => x.dia === diaSeleccionado)
+        .sort((a, b) => (ordenTurno[a.turno] || 9) - (ordenTurno[b.turno] || 9));
+
+      if (!items.length) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Día libre por ahora. Tocá "+ Nuevo plan" para organizar este día.</div>`;
+        return;
+      }
+      cont.innerHTML = items.map(item => `
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 ${item.hecho ? 'opacity-60' : ''}">
+          <input type="checkbox" ${item.hecho ? 'checked' : ''} onchange="toggleItinerario('${item.id}', ${item.hecho})" class="w-5 h-5 rounded accent-sky-600" />
+          <div class="flex-1 min-w-0">
+            <span class="text-[10px] font-bold uppercase text-sky-600">${item.turno}</span>
+            <p class="font-semibold text-sm text-slate-800 ${item.hecho ? 'line-through' : ''}">${item.titulo}</p>
+            ${item.lugar ? `<p class="text-xs text-slate-500 truncate">📍 ${item.lugar}</p>` : ""}
+          </div>
+          <button onclick="borrarDoc('itinerario','${item.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+        </div>
+      `).join("");
+    }
+
+    onSnapshot(collection(db, ROOT_PATH, "datos", "itinerario"), (snap) => {
+      cacheItinerario = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderItinerario();
+    });
+
+    // --- 4. LUGARES ---
+    window.guardarLugar = async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, ROOT_PATH, "datos", "lugares"), {
+        nombre: document.getElementById("lNombre").value,
+        categoria: document.getElementById("lCategoria").value,
+        ciudad: document.getElementById("lCiudad").value,
+        maps: document.getElementById("lMaps").value,
+        notas: document.getElementById("lNotas").value,
+        visitado: false
+      });
+      e.target.reset();
+      cerrarModal("modalLugar");
+    };
+
+    window.filtrarLugares = (cat) => {
+      filtroLugarActual = cat;
+      document.querySelectorAll(".filtro-btn").forEach(btn => {
+        const activo = btn.textContent.includes(cat);
+        btn.className = activo
+          ? "filtro-btn bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full font-medium whitespace-nowrap"
+          : "filtro-btn bg-white text-slate-600 text-xs px-3 py-1.5 rounded-full font-medium border whitespace-nowrap";
+      });
+      renderLugares();
+    };
+
+    window.toggleLugar = async (id, estado) => {
+      await updateDoc(doc(db, ROOT_PATH, "datos", "lugares", id), { visitado: !estado });
+    };
+
+    function renderLugares() {
+      const cont = document.getElementById("listaLugares");
+      const filtrados = filtroLugarActual === "Todos"
+        ? cacheLugares
+        : cacheLugares.filter(l => l.categoria === filtroLugarActual);
+
+      if (!filtrados.length) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">No hay lugares guardados en esta categoría.</div>`;
+        return;
+      }
+      cont.innerHTML = filtrados.map(l => {
+        const url = l.maps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.nombre + " " + (l.ciudad || "Brasil"))}`;
+        return `
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2 ${l.visitado ? 'opacity-65' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                <input type="checkbox" ${l.visitado ? 'checked' : ''} onchange="toggleLugar('${l.id}', ${l.visitado})" class="w-4 h-4 mt-1 accent-emerald-600" />
+                <div>
+                  <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${l.categoria} ${l.ciudad ? '• ' + l.ciudad : ''}</span>
+                  <h4 class="font-bold text-sm text-slate-800 mt-1 ${l.visitado ? 'line-through' : ''}">${l.nombre}</h4>
+                  ${l.notas ? `<p class="text-xs text-slate-500 mt-0.5">${l.notas}</p>` : ""}
+                </div>
+              </div>
+              <button onclick="borrarDoc('lugares','${l.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+            <a href="${url}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 bg-sky-50 px-3 py-1.5 rounded-lg">
+              <i class="fa-solid fa-map-pin"></i> Ver en Google Maps
+            </a>
+          </div>`;
+      }).join("");
+    }
+
+    onSnapshot(collection(db, ROOT_PATH, "datos", "lugares"), (snap) => {
+      cacheLugares = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderLugares();
+    });
+
+    // --- 5. ASISTENCIA MÉDICA Y CHECKLIST ---
+    window.guardarSeguro = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnGuardarSeguro");
+      btn.disabled = true;
+      btn.textContent = "Subiendo...";
+      try {
+        const pdfFile = document.getElementById("sPdf").files[0];
+        const pdfBase64 = await leerPdfBase64(pdfFile);
+        await addDoc(collection(db, ROOT_PATH, "datos", "seguros"), {
+          titular: document.getElementById("sTitular").value,
+          empresa: document.getElementById("sEmpresa").value,
+          poliza: document.getElementById("sPoliza").value,
+          telefono: document.getElementById("sTelefono").value,
+          pdfBase64
+        });
+        e.target.reset();
+        cerrarModal("modalSeguro");
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar asistencia";
+      }
+    };
+
+    onSnapshot(collection(db, ROOT_PATH, "datos", "seguros"), (snap) => {
+      const cont = document.getElementById("listaSeguros");
+      if (snap.empty) {
+        cont.innerHTML = `<div class="bg-white/80 rounded-xl p-3 text-center text-slate-500 text-xs border border-dashed border-rose-200">Tocá <b>+ Cargar póliza</b> arriba para subir los datos y el voucher PDF.</div>`;
+        return;
+      }
+      cont.innerHTML = "";
+      snap.forEach(d => {
+        const s = d.data();
+        if (s.pdfBase64) cachePdfs[d.id] = s.pdfBase64;
+        const waNum = s.telefono ? s.telefono.replace(/\D/g, "") : "";
+        cont.innerHTML += `
+          <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-sm space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[10px] font-bold uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded">${s.titular}</span>
+                <h4 class="font-bold text-sm text-slate-800 mt-1">${s.empresa}</h4>
+                <p class="text-xs font-mono text-slate-600">Póliza: <strong>${s.poliza}</strong></p>
+              </div>
+              <button onclick="borrarDoc('seguros','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+            <div class="flex gap-2">
+              ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" class="flex-1 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs py-1.5 rounded-lg text-center"><i class="fa-brands fa-whatsapp mr-1"></i> Emergencia</a>` : ""}
+              ${s.pdfBase64 ? `<button onclick="verPdf('${d.id}', 'Asistencia ${s.titular}')" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs py-1.5 rounded-lg"><i class="fa-solid fa-file-pdf mr-1"></i> Ver Voucher PDF</button>` : ""}
+            </div>
+          </div>`;
+      });
+    });
+
+    window.guardarChecklist = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chkTexto");
+      await addDoc(collection(db, ROOT_PATH, "datos", "checklist"), {
+        texto: input.value.trim(),
+        responsable: document.getElementById("chkResp").value,
+        listo: false
+      });
+      input.value = "";
+    };
+
+    window.toggleCheck = async (id, estado) => {
+      await updateDoc(doc(db, ROOT_PATH, "datos", "checklist", id), { listo: !estado });
+    };
+
+    onSnapshot(collection(db, ROOT_PATH, "datos", "checklist"), (snap) => {
+      const cont = document.getElementById("listaChecklist");
+      if (snap.empty) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Sumá cosas para llevar o trámites previos al viaje.</div>`;
+        return;
+      }
+      cont.innerHTML = "";
+      snap.forEach(d => {
+        const c = d.data();
+        const badgeColor = c.responsable === "Ivo" ? "bg-sky-100 text-sky-700" : c.responsable === "Juli" ? "bg-pink-100 text-pink-700" : "bg-purple-100 text-purple-700";
+        cont.innerHTML += `
+          <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 flex items-center gap-3">
+            <input type="checkbox" ${c.listo ? 'checked' : ''} onchange="toggleCheck('${d.id}', ${c.listo})" class="w-5 h-5 accent-sky-600" />
+            <span class="flex-1 text-sm ${c.listo ? 'line-through text-slate-400' : 'text-slate-800'}">${c.texto}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeColor}">${c.responsable}</span>
+            <button onclick="borrarDoc('checklist','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+          </div>`;
+      });
+    });
+  </script>
+</body>
+</html>
