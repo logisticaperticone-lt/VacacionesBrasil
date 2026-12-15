@@ -24,13 +24,13 @@
 </head>
 <body class="text-slate-800 antialiased">
 
-  <!-- PANTALLA DE PIN (INDEPENDIENTE DE FIREBASE) -->
+  <!-- PANTALLA DE PIN -->
   <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center mb-4 text-3xl">
       🇧🇷
     </div>
     <h1 class="text-2xl font-bold tracking-tight">Brasil 2027</h1>
-    <p class="text-slate-400 text-sm mt-1 mb-6">Ivo & Juli • 25 al 31 de Enero</p>
+    <p class="text-slate-400 text-sm mt-1 mb-6">Ivo & Juli • 24 al 31 de Enero</p>
     <form onsubmit="verificarPin(event)" class="w-full max-w-xs space-y-3">
       <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Ingresá el PIN del viaje" autofocus
         class="w-full text-center text-2xl tracking-[0.4em] bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-sky-400" />
@@ -43,7 +43,6 @@
   </div>
 
   <script>
-    // Lógica de PIN inmediata (no depende de módulos externos)
     const PIN_SECRETO = "2501";
     if (localStorage.getItem("pin_brasil_2027") === PIN_SECRETO) {
       document.getElementById("pinScreen").style.display = "none";
@@ -68,7 +67,7 @@
           <span class="text-lg">✈️</span>
           <h1 class="font-bold text-lg leading-tight">Brasil 2027 • Ivo & Juli</h1>
         </div>
-        <p class="text-xs text-slate-400 mt-0.5" id="countdownText">25 Ene – 31 Ene • 6 noches</p>
+        <p class="text-xs text-slate-400 mt-0.5" id="countdownText">24 Ene – 31 Ene</p>
       </div>
       <div class="flex items-center gap-2">
         <span id="syncBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
@@ -208,17 +207,17 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-500">Origen (ej. NQN)</label>
-            <input id="vOrigen" type="text" required placeholder="AEP" class="w-full border rounded-lg p-2 uppercase" />
+            <input id="vOrigen" type="text" required placeholder="NQN" class="w-full border rounded-lg p-2 uppercase" />
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-500">Destino (ej. FLN)</label>
-            <input id="vDestino" type="text" required placeholder="FLN" class="w-full border rounded-lg p-2 uppercase" />
+            <label class="text-xs font-semibold text-slate-500">Destino (ej. AEP / FLN)</label>
+            <input id="vDestino" type="text" required placeholder="AEP" class="w-full border rounded-lg p-2 uppercase" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-500">Aerolínea / N° Vuelo</label>
-            <input id="vAerolinea" type="text" required placeholder="Flybondi FO 5900" class="w-full border rounded-lg p-2" />
+            <input id="vAerolinea" type="text" required placeholder="Aerolíneas AR 1651" class="w-full border rounded-lg p-2" />
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-500">Código Reserva (PNR)</label>
@@ -228,7 +227,7 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-500">Fecha</label>
-            <input id="vFecha" type="date" required value="2027-01-25" class="w-full border rounded-lg p-2 text-xs" />
+            <input id="vFecha" type="date" required value="2027-01-24" class="w-full border rounded-lg p-2 text-xs" />
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-500">Sale</label>
@@ -432,7 +431,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, query, orderBy
+      getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -449,6 +448,7 @@
     const db = getFirestore(app);
 
     const DIAS_VIAJE = [
+      { fecha: "2027-01-24", label: "Dom 24" },
       { fecha: "2027-01-25", label: "Lun 25" },
       { fecha: "2027-01-26", label: "Mar 26" },
       { fecha: "2027-01-27", label: "Mié 27" },
@@ -458,7 +458,7 @@
       { fecha: "2027-01-31", label: "Dom 31" }
     ];
 
-    let diaSeleccionado = "2027-01-25";
+    let diaSeleccionado = "2027-01-24";
     let filtroLugarActual = "Todos";
     let cacheItinerario = [];
     let cacheLugares = [];
@@ -479,11 +479,11 @@
     window.addEventListener("offline", actualizarEstadoRed);
     actualizarEstadoRed();
 
-    const inicio = new Date("2027-01-25T00:00:00");
+    const inicio = new Date("2027-01-24T00:00:00");
     const hoy = new Date();
     const diffDias = Math.ceil((inicio - hoy) / (1000 * 60 * 60 * 24));
     if (diffDias > 0) {
-      document.getElementById("countdownText").textContent = `Faltan ${diffDias} días • 25 al 31 de Enero`;
+      document.getElementById("countdownText").textContent = `Faltan ${diffDias} días • 24 al 31 de Enero`;
     }
 
     window.cambiarTab = (tab) => {
@@ -557,7 +557,7 @@
       await deleteDoc(doc(db, ROOT_PATH, "datos", coleccion, id));
     };
 
-    // --- 1. VUELOS ---
+    // --- 1. VUELOS (SIN DOBLE ORDERBY PARA NO BLOQUEAR FIRESTORE) ---
     window.guardarVuelo = async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnGuardarVuelo");
@@ -588,16 +588,19 @@
       }
     };
 
-    onSnapshot(query(collection(db, ROOT_PATH, "datos", "vuelos"), orderBy("fecha"), orderBy("sale")), (snap) => {
+    onSnapshot(collection(db, ROOT_PATH, "datos", "vuelos"), (snap) => {
       const cont = document.getElementById("listaVuelos");
       if (snap.empty) {
         cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Todavía no cargaron vuelos. Tocá "+ Agregar vuelo" para sumar el primero.</div>`;
         return;
       }
+      const vuelos = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.fecha + a.sale).localeCompare(b.fecha + b.sale));
+
       cont.innerHTML = "";
-      snap.forEach(d => {
-        const v = d.data();
-        if (v.pdfBase64) cachePdfs[d.id] = v.pdfBase64;
+      vuelos.forEach(v => {
+        if (v.pdfBase64) cachePdfs[v.id] = v.pdfBase64;
         cont.innerHTML += `
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
             <div class="flex justify-between items-start">
@@ -607,7 +610,7 @@
               </div>
               <div class="flex items-center gap-2">
                 ${v.codigo ? `<span class="font-mono text-xs font-bold bg-slate-100 border px-2 py-1 rounded text-slate-700">${v.codigo}</span>` : ""}
-                <button onclick="borrarDoc('vuelos','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                <button onclick="borrarDoc('vuelos','${v.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
               </div>
             </div>
             <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -626,7 +629,7 @@
             </div>
             ${v.notas ? `<p class="text-xs text-slate-600"><i class="fa-solid fa-circle-info text-slate-400 mr-1"></i>${v.notas}</p>` : ""}
             ${v.pdfBase64 ? `
-              <button onclick="verPdf('${d.id}', 'Pasaje ${v.origen}-${v.destino}')"
+              <button onclick="verPdf('${v.id}', 'Pasaje ${v.origen}-${v.destino}')"
                 class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-2">
                 <i class="fa-solid fa-file-pdf text-sm"></i> Ver PDF del Pasaje
               </button>` : ""}
@@ -662,16 +665,19 @@
       }
     };
 
-    onSnapshot(query(collection(db, ROOT_PATH, "datos", "hoteles"), orderBy("checkin")), (snap) => {
+    onSnapshot(collection(db, ROOT_PATH, "datos", "hoteles"), (snap) => {
       const cont = document.getElementById("listaHoteles");
       if (snap.empty) {
         cont.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-400 text-sm border border-dashed">Cargá en qué ciudad y hotel van a estar cada noche.</div>`;
         return;
       }
+      const hoteles = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.checkin || "").localeCompare(b.checkin || ""));
+
       cont.innerHTML = "";
-      snap.forEach(d => {
-        const h = d.data();
-        if (h.pdfBase64) cachePdfs[d.id] = h.pdfBase64;
+      hoteles.forEach(h => {
+        if (h.pdfBase64) cachePdfs[h.id] = h.pdfBase64;
         const mapsLink = h.direccion
           ? (h.direccion.startsWith("http") ? h.direccion : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.nombre + " " + h.direccion + " " + h.ciudad)}`)
           : "";
@@ -682,7 +688,7 @@
                 <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">📍 ${h.ciudad}</span>
                 <h3 class="font-bold text-base text-slate-800 mt-1">${h.nombre}</h3>
               </div>
-              <button onclick="borrarDoc('hoteles','${d.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+              <button onclick="borrarDoc('hoteles','${h.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
             <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl text-xs border">
               <div><span class="text-slate-400 block">Check-in</span><strong class="text-slate-700">${h.checkin}</strong></div>
@@ -691,7 +697,7 @@
             ${h.notas ? `<p class="text-xs text-slate-600">${h.notas}</p>` : ""}
             <div class="flex gap-2 pt-1">
               ${mapsLink ? `<a href="${mapsLink}" target="_blank" class="flex-1 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs py-2 rounded-xl text-center"><i class="fa-solid fa-location-dot mr-1"></i> Abrir Maps</a>` : ""}
-              ${h.pdfBase64 ? `<button onclick="verPdf('${d.id}', 'Reserva ${h.nombre}')" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1"></i> Ver Reserva PDF</button>` : ""}
+              ${h.pdfBase64 ? `<button onclick="verPdf('${h.id}', 'Reserva ${h.nombre}')" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1"></i> Ver Reserva PDF</button>` : ""}
             </div>
           </div>`;
       });
